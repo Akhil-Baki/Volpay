@@ -1,9 +1,3 @@
-databases:
-  - name: clientflow-db
-    databaseName: clientflow
-    user: clientflow
-    plan: free
-
 services:
   - type: web
     name: clientflow
