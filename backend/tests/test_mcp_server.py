@@ -2,10 +2,14 @@ import json
 from tests.conftest import register_and_onboard
 
 
-def _mcp_rpc(client, token: str, method: str, params: dict | None = None, req_id: int = 1):
-    payload = {"jsonrpc": "2.0", "id": req_id, "method": method, "params": params or {}}
+def _mcp_rpc(client, token: str, method: str, params: dict | None = None, req_id: int | None = 1, path: str = "/mcp"):
+    payload: dict = {"jsonrpc": "2.0", "method": method}
+    if req_id is not None:
+        payload["id"] = req_id
+    if params is not None:
+        payload["params"] = params
     return client.post(
-        "/mcp/",
+        path,
         json=payload,
         headers={
             "Authorization": f"Bearer {token}",
@@ -27,9 +31,9 @@ def _extract_tool_result(resp) -> dict:
 
 
 def test_mcp_auth_discovery_and_end_to_end_tools(client):
-    # Unauthenticated MCP call must be rejected
+    # Unauthenticated MCP call (no trailing slash) must return 401, not 405
     unauth = client.post(
-        "/mcp/",
+        "/mcp",
         json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
         headers={"Accept": "application/json, text/event-stream"},
     )
@@ -43,6 +47,22 @@ def test_mcp_auth_discovery_and_end_to_end_tools(client):
     assert tok_resp.status_code == 201
     mcp_token = tok_resp.json()["token"]
     token_id = tok_resp.json()["id"]
+
+    # 0. MCP initialize handshake on /mcp (exact Claude connector URL)
+    init_resp = _mcp_rpc(
+        client,
+        mcp_token,
+        "initialize",
+        {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": {"name": "claude-test", "version": "1.0.0"},
+        },
+        req_id=0,
+        path="/mcp",
+    )
+    assert init_resp.status_code == 200, init_resp.text
+    assert init_resp.json()["result"]["serverInfo"]["name"] == "ClientFlow"
 
     # 1. Discover all 12 tools via MCP tools/list
     list_resp = _mcp_rpc(client, mcp_token, "tools/list")

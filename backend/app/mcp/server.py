@@ -309,9 +309,15 @@ def get_dashboard_summary() -> Dict[str, Any]:
 
 
 def build_mcp_asgi_app():
+    import os
+
     settings = get_settings()
     allowed_hosts = []
-    for h in settings.allowed_hosts_list:
+    hosts = list(settings.allowed_hosts_list)
+    render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    if render_host and render_host not in hosts:
+        hosts.append(render_host)
+    for h in hosts:
         allowed_hosts.append(h)
         allowed_hosts.append(f"{h}:*")
     transport_security = TransportSecuritySettings(

@@ -59,6 +59,14 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def normalize_mcp_path(request, call_next):
+    # Ensure both /mcp and /mcp/ route directly to the mounted MCP ASGI app without 405 or 307 redirects
+    if request.scope.get("path") == "/mcp":
+        request.scope["path"] = "/mcp/"
+    return await call_next(request)
+
+
 @app.get("/health", tags=["Health"])
 def health_check():
     return {
