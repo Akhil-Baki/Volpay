@@ -1,0 +1,49 @@
+databases:
+  - name: clientflow-db
+    databaseName: clientflow
+    user: clientflow
+    plan: free
+
+services:
+  - type: web
+    name: clientflow
+    runtime: python
+    plan: free
+    buildCommand: |
+      cd frontend && npm ci && npm run build && cd ../backend && pip install -r requirements.txt
+    preDeployCommand: |
+      cd backend && alembic upgrade head
+    startCommand: |
+      cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: clientflow-db
+          property: connectionString
+      - key: PUBLIC_APP_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: RAZORPAY_MODE
+        value: test
+      - key: RAZORPAY_ENABLE_USD
+        value: "true"
+      - key: BILLING_GRACE_PERIOD_DAYS
+        value: "5"
+      - key: BILLING_DEFAULT_TAX_RATE
+        value: "0.0"
