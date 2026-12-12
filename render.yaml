@@ -1,8 +1,16 @@
+databases:
+  - name: clientflow-db
+    databaseName: clientflow_fl5n
+    user: clientflow
+    plan: free
+    region: oregon
+
 services:
   - type: web
     name: clientflow
     runtime: python
     plan: free
+    region: oregon
     buildCommand: |
       cd frontend && npm ci && npm run build && cd ../backend && pip install -r requirements.txt
     startCommand: |
