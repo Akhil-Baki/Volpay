@@ -38,13 +38,6 @@ def _extract_bearer_token(scope: Scope) -> Optional[str]:
         auth_str = auth_bytes.decode("latin-1").strip()
         if auth_str.lower().startswith("bearer "):
             return auth_str.split(" ", 1)[1].strip()
-
-    # Optional query param fallback for clients that configure URL-embedded token
-    query_bytes = scope.get("query_string") or b""
-    if query_bytes:
-        params = parse_qs(query_bytes.decode("latin-1"))
-        if "token" in params and params["token"]:
-            return params["token"][0].strip()
     return None
 
 

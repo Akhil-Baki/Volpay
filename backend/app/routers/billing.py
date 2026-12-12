@@ -108,7 +108,7 @@ def resume_subscription(
 
 @router.get("/history", response_model=List[PaymentTransactionOut])
 def payment_history(
-    ctx: AuthContext = Depends(get_current_context),
+    ctx: AuthContext = Depends(require_workspace_admin),
     db: Session = Depends(get_db),
 ):
     return billing_service.list_payment_history(db, ctx.workspace.id)
@@ -116,7 +116,7 @@ def payment_history(
 
 @router.get("/invoices", response_model=List[InvoiceOut])
 def invoices(
-    ctx: AuthContext = Depends(get_current_context),
+    ctx: AuthContext = Depends(require_workspace_admin),
     db: Session = Depends(get_db),
 ):
     return billing_service.list_invoices(db, ctx.workspace.id)
